@@ -6,11 +6,13 @@ Everything is spoken, and every screen can be reached by swiping. Nothing needs 
 
 ## Installing
 
-Download the newest version from the releases page:
+Open the releases page:
 
-https://github.com/ahmedouaddi/basira/releases/latest
+https://github.com/ahmedouaddi/basira/releases
 
-Take the file named Basira-<version>.apk. It needs Android 8 or newer and a 64-bit phone.
+The newest release is at the top and is marked beta. Inside it, take the file named Basira-<version>.apk.
+
+It needs Android 8 or newer and a 64-bit phone.
 
 Once it is installed the app updates itself. Open Basira, go to Update, and it downloads only the changes it needs, then asks you to confirm the install.
 
