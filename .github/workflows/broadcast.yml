@@ -1,0 +1,70 @@
+# Sends one broadcast to everyone running Basira.
+#
+# Run it from the Actions tab: type a title, the message, and tick the
+# confirmation. It writes broadcast.json into this repository, and the app reads
+# that file every fifteen minutes.
+#
+# There is no secret here, no account, and no service. The workflow uses the
+# repository's own token to commit one file, and nothing else.
+name: Broadcast
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Short title, spoken first"
+        required: false
+        default: "Basira"
+      body:
+        description: "The message, as it will be spoken"
+        required: true
+      confirm:
+        description: "Type SEND to confirm this goes to everyone"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  broadcast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse without the confirmation
+        if: ${{ github.event.inputs.confirm != 'SEND' }}
+        run: |
+          echo "The confirmation box must contain exactly SEND."
+          exit 1
+
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Write broadcast.json
+        env:
+          TITLE: ${{ github.event.inputs.title }}
+          BODY: ${{ github.event.inputs.body }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, datetime
+          title = os.environ.get("TITLE", "").strip()
+          body = os.environ.get("BODY", "").strip()
+          if not body:
+              raise SystemExit("The message is empty.")
+          now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+          stamp = now.isoformat().replace("+00:00", "Z")
+          # The id is a hash of the content and the time: unique per send, and it
+          # is what the app keeps to make sure nothing is spoken twice.
+          ident = hashlib.sha256((title + "\n" + body + "\n" + stamp).encode()).hexdigest()[:20]
+          payload = {"id": ident, "title": title, "body": body, "sentAt": stamp}
+          with open("broadcast.json", "w", encoding="utf-8") as handle:
+              json.dump(payload, handle, indent=2, ensure_ascii=False)
+              handle.write("\n")
+          print("wrote broadcast.json", ident)
+          PY
+
+      - name: Commit it
+        run: |
+          git config user.name "Basira broadcast"
+          git config user.email "broadcast@users.noreply.github.com"
+          git add broadcast.json
+          git commit -m "Broadcast: ${GITHUB_RUN_ID}"
+          git push
